@@ -26,12 +26,12 @@ A lightweight personal utility for Windows that syncs Obsidian configurations ac
 2. Double-click to run and accept the administrator prompt
 3. Enter the full path to your main vault's `.obsidian` folder, for example:
    ```
-   C:\Users\KING\Documents\Obsidian Vault\.obsidian
+   C:\Users\YourUsername\Documents\Obsidian Vault\.obsidian
    ```
    Press Enter. The path will be saved locally for future use.
 4. Enter the root path of each vault you want to sync, for example:
    ```
-   D:\3Dgaussian\cuda_learning
+   D:\ExampleMDVault
    ```
    Press Enter to create the junction.
 5. When finished, enter `q` to exit.

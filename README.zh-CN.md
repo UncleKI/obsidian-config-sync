@@ -26,12 +26,12 @@ Windows 自用轻量工具，通过 NTFS 目录联接实现多 Obsidian 仓库�
 2. 双击运行，在弹窗中同意管理员权限
 3. 输入主仓库 `.obsidian` 文件夹的完整路径，例如：
    ```
-   C:\Users\KING\Documents\Obsidian Vault\.obsidian
+   C:\Users\YourUsername\Documents\Obsidian Vault\.obsidian
    ```
    回车确认后，工具会自动保存该路径
 4. 依次输入需要同步的目标仓库根目录路径，例如：
    ```
-   D:\3Dgaussian\cuda_learning
+   D:\ExampleMDVault
    ```
    回车后自动完成联接创建
 5. 全部添加完成后，输入 `q` 回车退出
