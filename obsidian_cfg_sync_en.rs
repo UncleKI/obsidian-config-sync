@@ -48,13 +48,31 @@ fn save_main_config(path: &str) {
 }
 
 fn is_junction(path: &Path) -> bool {
-    // 通过 dir /al 判断是否是重解析点（联接）
-    let output = Command::new("cmd")
-        .args(["/C", &format!("dir /al \"{}\"", path.display())])
+    let parent = match path.parent() {
+        Some(p) => p,
+        None => return false,
+    };
+    let name = match path.file_name() {
+        Some(n) => n.to_string_lossy().into_owned(),
+        None => return false,
+    };
+
+    let output = match Command::new("cmd")
+        .args(["/C", &format!("dir /adl \"{}\"", parent.display())])
         .output()
-        .map(|o| o.status.success())
-        .unwrap_or(false);
-    output
+    {
+        Ok(o) => o,
+        Err(_) => return false,
+    };
+
+    if !output.status.success() {
+        return false;
+    }
+
+    let stdout = String::from_utf8_lossy(&output.stdout);
+    stdout
+        .lines()
+        .any(|line| line.contains(&name) && line.contains("<JUNCTION>"))
 }
 
 fn create_junction(target: &Path, source: &Path) -> bool {
@@ -75,59 +93,57 @@ fn create_junction(target: &Path, source: &Path) -> bool {
 fn process_vault(vault_path: &Path, main_config: &Path) {
     let obsidian_path = vault_path.join(".obsidian");
 
-    println!("\n处理中：{}", vault_path.display());
+    println!("\nProcessing: {}", vault_path.display());
 
     if !vault_path.is_dir() {
-        println!("❌ 目标文件夹不存在，跳过");
+        println!("❌ Target folder does not exist, skipped");
         return;
     }
 
     if obsidian_path.exists() {
         if is_junction(&obsidian_path) {
-            println!("检测到旧联接，正在删除...");
+            println!("Old junction detected, removing...");
             let _ = fs::remove_dir(&obsidian_path);
         } else {
             let backup_path = vault_path.join(".obsidian_backup");
             if backup_path.exists() {
-                println!("已存在备份，直接删除原有配置");
+                println!("Backup already exists, removing original config");
                 let _ = fs::remove_dir_all(&obsidian_path);
             } else {
-                println!("正在备份原有配置为 .obsidian_backup");
+                println!("Backing up original config to .obsidian_backup");
                 let _ = fs::rename(&obsidian_path, &backup_path);
             }
         }
     }
 
     if create_junction(&obsidian_path, main_config) {
-        println!("✅ 联接创建成功");
+        println!("✅ Junction created successfully");
     } else {
-        println!("❌ 创建失败，请检查路径是否正确、Obsidian 是否已关闭");
+        println!("❌ Creation failed. Check path and ensure Obsidian is closed.");
     }
 }
 
 fn main() {
-    // 管理员权限检查
     if !is_admin() {
         elevate_self();
     }
 
     println!("==============================================");
-    println!("  Obsidian 配置同步工具（目录联接版）");
+    println!("  Obsidian Config Sync (Junction Edition)");
     println!("==============================================\n");
 
-    // 读取或输入主配置路径
     let main_config = match load_main_config() {
         Some(path) => {
-            println!("已读取保存的主配置：");
+            println!("Saved main config loaded:");
             println!("  {}", path.display());
-            print!("\n是否沿用？(Y/n)：");
+            print!("\nKeep this path? (Y/n): ");
             io::stdout().flush().unwrap();
 
             let ans = read_line().to_lowercase();
             if ans.is_empty() || ans == "y" {
                 path
             } else {
-                print!("\n请输入主仓库 .obsidian 完整路径：");
+                print!("\nEnter full path to main vault .obsidian folder: ");
                 io::stdout().flush().unwrap();
                 let input = read_line();
                 save_main_config(&input);
@@ -135,7 +151,7 @@ fn main() {
             }
         }
         None => {
-            print!("请输入主仓库 .obsidian 完整路径：");
+            print!("Enter full path to main vault .obsidian folder: ");
             io::stdout().flush().unwrap();
             let input = read_line();
             save_main_config(&input);
@@ -144,20 +160,20 @@ fn main() {
     };
 
     if !main_config.is_dir() {
-        println!("\n❌ 主配置路径不存在，请检查后重试");
-        println!("按回车键退出...");
+        println!("\nMain config path does not exist. Please check and try again.");
+        println!("Press Enter to exit...");
         let _ = read_line();
         return;
     }
 
     println!("\n----------------------------------------------");
-    println!("  开始添加目标仓库");
-    println!("  输入仓库根路径，回车创建联接");
-    println!("  输入 q 退出程序");
+    println!("  Add Target Vaults");
+    println!("  Enter vault root path, press Enter to create junction");
+    println!("  Enter q to quit");
     println!("----------------------------------------------\n");
 
     loop {
-        print!("目标仓库路径 > ");
+        print!("Vault path > ");
         io::stdout().flush().unwrap();
 
         let input = read_line();
@@ -175,6 +191,6 @@ fn main() {
         println!();
     }
 
-    println!("\n操作完成，按回车键退出...");
+    println!("\nDone. Press Enter to exit...");
     let _ = read_line();
 }
